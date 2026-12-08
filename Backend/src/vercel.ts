@@ -23,9 +23,14 @@ async function getHandler(): Promise<ExpressRequestHandler> {
 export default async function handler(req: Request, res: Response): Promise<void> {
   try {
     const expressHandler = await getHandler();
-    expressHandler(req, res);
+    await new Promise<void>((resolve, reject) => {
+      res.once('finish', resolve);
+      res.once('close', resolve);
+      res.once('error', reject);
+      expressHandler(req, res);
+    });
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Server initialization failed';
+    const message = error instanceof Error ? `${error.name}: ${error.message}` : 'Server initialization failed';
     console.error('[LifeTracker Serverless] Bootstrap failed:', message);
     if (!res.headersSent) {
       res.status(500).json({

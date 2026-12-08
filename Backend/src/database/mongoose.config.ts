@@ -16,7 +16,11 @@ export function createMongooseOptions(configService: ConfigService): MongooseMod
     maxPoolSize: isServerless ? 10 : 25,
     minPoolSize: 0,
     serverSelectionTimeoutMS: 5000,
+    connectTimeoutMS: 5000,
     socketTimeoutMS: 30000,
+    retryAttempts: isServerless ? 1 : 5,
+    retryDelay: 1000,
+    family: 4,
     retryWrites: true,
     w: 'majority',
   };
