@@ -60,8 +60,10 @@ export interface AuthSessionResponse {
 
 export interface HealthCheckResponse {
   status: 'ok' | 'degraded';
+  api: 'ok';
   service: string;
   version: string;
+  environment: string;
   uptimeSeconds: number;
   timestamp: string;
   database: {

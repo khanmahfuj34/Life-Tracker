@@ -22,8 +22,34 @@ export async function createConfiguredApp(): Promise<INestApplication> {
   app.use(cookieParser());
 
   const frontendUrl = configService.get<string>('frontendUrl') ?? 'http://localhost:3000';
+  const nodeEnv = configService.get<string>('nodeEnv') ?? 'development';
+  const configuredOrigins = frontendUrl
+    .split(',')
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+
+  const allowedOrigins = new Set<string>([
+    ...configuredOrigins,
+    'https://lifetracker-taupe.vercel.app',
+    ...(nodeEnv !== 'production' ? ['http://localhost:3000', 'http://localhost:3001'] : []),
+  ]);
+
   app.enableCors({
-    origin: frontendUrl.split(',').map((origin) => origin.trim()),
+    origin: (
+      origin: string | undefined,
+      callback: (err: Error | null, allow?: boolean) => void,
+    ) => {
+      if (!origin) {
+        callback(null, true);
+        return;
+      }
+      const normalized = origin.replace(/\/+$/, '');
+      if (allowedOrigins.has(normalized)) {
+        callback(null, true);
+      } else {
+        callback(null, false);
+      }
+    },
     credentials: true,
     methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],

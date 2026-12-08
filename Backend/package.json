@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "description": "Life Tracker NestJS REST API (Standalone Backend)",
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "build": "nest build",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",

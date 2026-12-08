@@ -35,6 +35,7 @@ import { WalletsModule } from './wallets/wallets.module';
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => {
         const isProd = configService.get<string>('nodeEnv') === 'production';
+        const isServerless = Boolean(process.env.VERCEL);
         return {
           pinoHttp: {
             level: isProd ? 'info' : 'debug',
@@ -49,12 +50,13 @@ import { WalletsModule } from './wallets/wallets.module';
               ],
               censor: '[REDACTED]',
             },
-            transport: isProd
-              ? undefined
-              : {
-                  target: 'pino-pretty',
-                  options: { singleLine: true, colorize: true },
-                },
+            transport:
+              isProd || isServerless
+                ? undefined
+                : {
+                    target: 'pino-pretty',
+                    options: { singleLine: true, colorize: true },
+                  },
           },
         };
       },

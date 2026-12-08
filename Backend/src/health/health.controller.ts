@@ -1,4 +1,5 @@
 import { Controller, Get } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectConnection } from '@nestjs/mongoose';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Connection } from 'mongoose';
@@ -16,7 +17,10 @@ const READY_STATE_MAP: Record<number, HealthCheckResponse['database']['status']>
 @ApiTags('Health')
 @Controller('health')
 export class HealthController {
-  constructor(@InjectConnection() private readonly connection: Connection) {}
+  constructor(
+    @InjectConnection() private readonly connection: Connection,
+    private readonly configService: ConfigService,
+  ) {}
 
   @Public()
   @Get()
@@ -24,10 +28,14 @@ export class HealthController {
   @ApiOperation({ summary: 'Check API and MongoDB health' })
   getHealth(): HealthCheckResponse {
     const dbStatus = READY_STATE_MAP[this.connection.readyState] ?? 'disconnected';
+    const environment = this.configService.get<string>('nodeEnv') ?? 'development';
+
     return {
       status: dbStatus === 'connected' ? 'ok' : 'degraded',
+      api: 'ok',
       service: 'life-tracker-api',
       version: API_VERSION,
+      environment,
       uptimeSeconds: Math.floor(process.uptime()),
       timestamp: new Date().toISOString(),
       database: {
