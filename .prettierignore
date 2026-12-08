@@ -1,0 +1,8 @@
+node_modules
+dist
+.next
+coverage
+public/sw.js
+public/sw.js.map
+public/swe-worker-*.js
+package-lock.json

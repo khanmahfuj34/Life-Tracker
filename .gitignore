@@ -1,0 +1,39 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Builds
+.next/
+out/
+dist/
+build/
+*.tsbuildinfo
+
+# Generated PWA service worker assets
+Frontend/public/sw.js
+Frontend/public/sw.js.map
+Frontend/public/swe-worker-*.js
+
+# Testing & coverage
+coverage/
+
+# Environment variables (never commit real secrets)
+.env
+.env.local
+.env.*.local
+Backend/.env
+Backend/.env.*.local
+Frontend/.env
+Frontend/.env.local
+Frontend/.env.*.local
+
+# Logs & OS
+logs/
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.turbo/
+.vercel/
+.playwright-mcp/
