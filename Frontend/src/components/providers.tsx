@@ -5,7 +5,11 @@ import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/reac
 import { ThemeProvider } from 'next-themes';
 import { refreshPendingCount, syncNow } from '@/offline/sync-engine';
 import { authService } from '@/services/auth.service';
-import { getStoredUserProfile, useAuthStore } from '@/stores/auth.store';
+import {
+  getStoredRefreshToken,
+  getStoredUserProfile,
+  useAuthStore,
+} from '@/stores/auth.store';
 import { useOfflineStore } from '@/stores/offline.store';
 
 function OfflineBootstrap() {
@@ -27,22 +31,17 @@ function OfflineBootstrap() {
     setOnline(onlineNow);
     void refreshPendingCount();
 
-    // Restore cached user immediately for instant UX / offline resilience
+    // Instant 0ms hydration from persisted session (never block UI on cold-start network refresh)
     const cachedUser = getStoredUserProfile();
+    const storedRefreshToken = getStoredRefreshToken();
     if (cachedUser && !useAuthStore.getState().user) {
       useAuthStore.getState().setUser(cachedUser);
     }
+    setHydrated(true);
 
-    // Restore session silently via HttpOnly refresh cookie or stored rotating refresh token
-    if (onlineNow) {
-      void authService
-        .refresh()
-        .catch(() => null)
-        .finally(() => {
-          setHydrated(true);
-        });
-    } else {
-      setHydrated(true);
+    // Refresh access token silently in the background only if a persisted session exists
+    if (onlineNow && (storedRefreshToken || cachedUser)) {
+      void authService.refresh().catch(() => null);
     }
 
     const handleOnline = () => {

@@ -78,8 +78,10 @@ function getKpiAmountClass(formatted: string): string {
 export default function DashboardPage() {
   const { dashboardPeriod, setDashboardPeriod } = useUiStore();
   const user = useAuthStore((s) => s.user);
+  const accessToken = useAuthStore((s) => s.accessToken);
   const isOnline = useOfflineStore((s) => s.isOnline);
   const useLiveApi = Boolean(user && isOnline);
+  const canFetchLiveApi = Boolean(user && accessToken && isOnline);
 
   const activePeriodMeta = React.useMemo(
     () => PERIOD_OPTIONS.find((opt) => opt.value === dashboardPeriod) ?? PERIOD_OPTIONS[2],
@@ -89,49 +91,49 @@ export default function DashboardPage() {
   const summaryQuery = useQuery({
     queryKey: ['dashboard-summary', user?.id, dashboardPeriod],
     queryFn: () => financeService.getDashboardSummary(dashboardPeriod),
-    enabled: useLiveApi,
+    enabled: canFetchLiveApi,
   });
 
   const cashFlowQuery = useQuery({
     queryKey: ['dashboard-cash-flow', user?.id, dashboardPeriod],
     queryFn: () => financeService.getDashboardCashFlow(dashboardPeriod),
-    enabled: useLiveApi,
+    enabled: canFetchLiveApi,
   });
 
   const categoriesQuery = useQuery({
     queryKey: ['dashboard-categories', user?.id, dashboardPeriod],
     queryFn: () => financeService.getDashboardCategories(dashboardPeriod),
-    enabled: useLiveApi,
+    enabled: canFetchLiveApi,
   });
 
   const recentQuery = useQuery({
     queryKey: ['transactions', 'recent', user?.id],
     queryFn: () => financeService.listTransactions({ page: 1, limit: 5 }),
-    enabled: useLiveApi,
+    enabled: canFetchLiveApi,
   });
 
   const walletsQuery = useQuery({
     queryKey: ['wallets', user?.id],
     queryFn: () => financeService.listWallets(false),
-    enabled: useLiveApi,
+    enabled: canFetchLiveApi,
   });
 
   const budgetsQuery = useQuery({
     queryKey: ['budgets', user?.id],
     queryFn: () => financeService.listBudgets(),
-    enabled: useLiveApi,
+    enabled: canFetchLiveApi,
   });
 
   const savingsQuery = useQuery({
     queryKey: ['savings-goals', user?.id],
     queryFn: () => financeService.listSavingsGoals(),
-    enabled: useLiveApi,
+    enabled: canFetchLiveApi,
   });
 
   const billsQuery = useQuery({
     queryKey: ['bills', 'upcoming', user?.id],
     queryFn: () => financeService.listUpcomingBills(),
-    enabled: useLiveApi,
+    enabled: canFetchLiveApi,
   });
 
   const localWallets = useLiveQuery(() => db.wallets.toArray(), [], []);

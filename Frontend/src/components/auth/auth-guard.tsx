@@ -2,7 +2,6 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { Loader2 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth.store';
 
 interface AuthGuardProps {
@@ -26,14 +25,7 @@ export function AuthGuard({ mode, children }: AuthGuardProps) {
   }, [isHydrated, mode, router, user]);
 
   if (!isHydrated) {
-    return (
-      <div className="flex min-h-[100dvh] items-center justify-center bg-background">
-        <div className="flex flex-col items-center gap-3 text-muted-foreground">
-          <Loader2 className="h-7 w-7 animate-spin text-primary" />
-          <p className="text-sm font-medium">Loading your session...</p>
-        </div>
-      </div>
-    );
+    return null;
   }
 
   if (mode === 'protected' && !user) {
