@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { ThemeProvider } from 'next-themes';
 import { refreshPendingCount, syncNow } from '@/offline/sync-engine';
 import { authService } from '@/services/auth.service';
@@ -9,8 +9,18 @@ import { getStoredUserProfile, useAuthStore } from '@/stores/auth.store';
 import { useOfflineStore } from '@/stores/offline.store';
 
 function OfflineBootstrap() {
+  const queryClient = useQueryClient();
   const setOnline = useOfflineStore((s) => s.setOnline);
   const setHydrated = useAuthStore((s) => s.setHydrated);
+  const userId = useAuthStore((s) => s.user?.id ?? null);
+  const prevUserIdRef = React.useRef<string | null>(null);
+
+  React.useEffect(() => {
+    if (prevUserIdRef.current !== userId) {
+      queryClient.clear();
+      prevUserIdRef.current = userId;
+    }
+  }, [queryClient, userId]);
 
   React.useEffect(() => {
     const onlineNow = typeof navigator !== 'undefined' ? navigator.onLine : true;

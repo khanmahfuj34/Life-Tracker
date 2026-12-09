@@ -87,49 +87,49 @@ export default function DashboardPage() {
   );
 
   const summaryQuery = useQuery({
-    queryKey: ['dashboard-summary', dashboardPeriod],
+    queryKey: ['dashboard-summary', user?.id, dashboardPeriod],
     queryFn: () => financeService.getDashboardSummary(dashboardPeriod),
     enabled: useLiveApi,
   });
 
   const cashFlowQuery = useQuery({
-    queryKey: ['dashboard-cash-flow', dashboardPeriod],
+    queryKey: ['dashboard-cash-flow', user?.id, dashboardPeriod],
     queryFn: () => financeService.getDashboardCashFlow(dashboardPeriod),
     enabled: useLiveApi,
   });
 
   const categoriesQuery = useQuery({
-    queryKey: ['dashboard-categories', dashboardPeriod],
+    queryKey: ['dashboard-categories', user?.id, dashboardPeriod],
     queryFn: () => financeService.getDashboardCategories(dashboardPeriod),
     enabled: useLiveApi,
   });
 
   const recentQuery = useQuery({
-    queryKey: ['transactions', 'recent'],
+    queryKey: ['transactions', 'recent', user?.id],
     queryFn: () => financeService.listTransactions({ page: 1, limit: 5 }),
     enabled: useLiveApi,
   });
 
   const walletsQuery = useQuery({
-    queryKey: ['wallets'],
+    queryKey: ['wallets', user?.id],
     queryFn: () => financeService.listWallets(false),
     enabled: useLiveApi,
   });
 
   const budgetsQuery = useQuery({
-    queryKey: ['budgets'],
+    queryKey: ['budgets', user?.id],
     queryFn: () => financeService.listBudgets(),
     enabled: useLiveApi,
   });
 
   const savingsQuery = useQuery({
-    queryKey: ['savings-goals'],
+    queryKey: ['savings-goals', user?.id],
     queryFn: () => financeService.listSavingsGoals(),
     enabled: useLiveApi,
   });
 
   const billsQuery = useQuery({
-    queryKey: ['bills', 'upcoming'],
+    queryKey: ['bills', 'upcoming', user?.id],
     queryFn: () => financeService.listUpcomingBills(),
     enabled: useLiveApi,
   });
@@ -145,7 +145,16 @@ export default function DashboardPage() {
   const localBills = useLiveQuery(() => db.bills.toArray(), [], []);
 
   const metrics = React.useMemo(() => {
-    if (useLiveApi && summaryQuery.data) {
+    if (useLiveApi) {
+      if (!summaryQuery.data) {
+        return {
+          totalBalance: 0n,
+          income: 0n,
+          expense: 0n,
+          netSavings: 0n,
+          walletCount: 0,
+        };
+      }
       return {
         totalBalance: BigInt(summaryQuery.data.totalBalanceMinor),
         income: BigInt(summaryQuery.data.incomeMinor),
@@ -179,7 +188,8 @@ export default function DashboardPage() {
   }, [useLiveApi, summaryQuery.data, localWallets, localTransactions, dashboardPeriod]);
 
   const cashFlowData: CashFlowPoint[] = React.useMemo(() => {
-    if (useLiveApi && cashFlowQuery.data) {
+    if (useLiveApi) {
+      if (!cashFlowQuery.data) return [];
       return cashFlowQuery.data.map((pt) => ({
         label: pt.label,
         income: Number(BigInt(pt.incomeMinor)) / 100,
@@ -206,7 +216,8 @@ export default function DashboardPage() {
   }, [useLiveApi, cashFlowQuery.data, localTransactions, dashboardPeriod]);
 
   const categoryData: CategorySlice[] = React.useMemo(() => {
-    if (useLiveApi && categoriesQuery.data) {
+    if (useLiveApi) {
+      if (!categoriesQuery.data) return [];
       return categoriesQuery.data.map((c) => ({
         name: c.name,
         value: Number(BigInt(c.amountMinor)) / 100,
@@ -218,15 +229,14 @@ export default function DashboardPage() {
   }, [useLiveApi, categoriesQuery.data, metrics.expense]);
 
   const activeWallets = React.useMemo(() => {
-    const source = useLiveApi && walletsQuery.data ? walletsQuery.data.wallets : localWallets;
+    const source = useLiveApi ? (walletsQuery.data?.wallets ?? []) : localWallets;
     return source.filter((w) => !w.isArchived);
   }, [useLiveApi, walletsQuery.data, localWallets]);
 
-  const recentItems =
-    useLiveApi && recentQuery.data ? recentQuery.data.items : localTransactions.slice(0, 5);
-  const budgets = useLiveApi && budgetsQuery.data ? budgetsQuery.data : [];
-  const savingsGoals = useLiveApi && savingsQuery.data ? savingsQuery.data : localSavings;
-  const upcomingBills = useLiveApi && billsQuery.data ? billsQuery.data : localBills;
+  const recentItems = useLiveApi ? (recentQuery.data?.items ?? []) : localTransactions.slice(0, 5);
+  const budgets = useLiveApi ? (budgetsQuery.data ?? []) : [];
+  const savingsGoals = useLiveApi ? (savingsQuery.data ?? []) : localSavings;
+  const upcomingBills = useLiveApi ? (billsQuery.data ?? []) : localBills;
 
   const formattedBalance = formatBdt(metrics.totalBalance);
   const formattedIncome = formatBdt(metrics.income);

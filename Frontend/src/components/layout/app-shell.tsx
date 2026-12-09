@@ -295,10 +295,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="clay-card rounded-2xl border-0 p-1.5">
                   <div className="px-2.5 py-2">
-                    <p className="text-sm font-semibold">{user?.name ?? 'Guest Session'}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {user?.email ?? 'Sign in to sync across devices'}
-                    </p>
+                    <p className="text-sm font-semibold">{user?.name ?? ''}</p>
+                    <p className="text-xs text-muted-foreground">{user?.email ?? ''}</p>
                   </div>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem asChild className="rounded-xl">
@@ -307,19 +305,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       Settings
                     </Link>
                   </DropdownMenuItem>
-                  {user ? (
-                    <DropdownMenuItem
-                      onClick={() => void handleLogout()}
-                      className="rounded-xl text-destructive"
-                    >
-                      <LogOut className="h-4 w-4" />
-                      Sign out
-                    </DropdownMenuItem>
-                  ) : (
-                    <DropdownMenuItem asChild className="rounded-xl">
-                      <Link href="/login">Sign in</Link>
-                    </DropdownMenuItem>
-                  )}
+                  <DropdownMenuItem
+                    onClick={() => void handleLogout()}
+                    className="rounded-xl text-destructive"
+                  >
+                    <LogOut className="h-4 w-4" />
+                    Sign out
+                  </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>

@@ -18,10 +18,14 @@ import {
 
 export const authService = {
   async register(input: RegisterInput): Promise<AuthSessionResponse> {
+    const previousUserId = getStoredUserProfile()?.id ?? null;
     const { data } = await apiClient.post<ApiSuccessResponse<AuthSessionResponse>>(
       '/auth/register',
       input,
     );
+    if (!previousUserId || previousUserId !== data.data.user.id) {
+      await clearUserOfflineData();
+    }
     useAuthStore
       .getState()
       .setSession(data.data.accessToken, data.data.user, data.data.refreshToken);
@@ -29,10 +33,14 @@ export const authService = {
   },
 
   async login(input: LoginInput): Promise<AuthSessionResponse> {
+    const previousUserId = getStoredUserProfile()?.id ?? null;
     const { data } = await apiClient.post<ApiSuccessResponse<AuthSessionResponse>>(
       '/auth/login',
       input,
     );
+    if (!previousUserId || previousUserId !== data.data.user.id) {
+      await clearUserOfflineData();
+    }
     useAuthStore
       .getState()
       .setSession(data.data.accessToken, data.data.user, data.data.refreshToken);
@@ -55,6 +63,7 @@ export const authService = {
       const status = axiosErr?.response?.status;
       if (status === 401 || status === 403) {
         useAuthStore.getState().clearSession();
+        await clearUserOfflineData();
       } else {
         // Offline or transient network error: preserve cached user profile until connectivity returns
         const cachedUser = getStoredUserProfile();
