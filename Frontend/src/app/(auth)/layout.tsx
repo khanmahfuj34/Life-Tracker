@@ -1,10 +1,12 @@
 import Link from 'next/link';
 import { CreditCard, ShieldCheck, WifiOff } from 'lucide-react';
+import { AuthGuard } from '@/components/auth/auth-guard';
 import { ThemeToggle } from '@/components/layout/theme-toggle';
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="relative flex min-h-screen flex-col justify-between bg-background lg:grid lg:grid-cols-2">
+    <AuthGuard mode="guest">
+      <div className="relative flex min-h-screen flex-col justify-between bg-background lg:grid lg:grid-cols-2">
       <div className="absolute right-4 top-4 z-10">
         <ThemeToggle />
       </div>
@@ -58,6 +60,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
 
       {/* Right Auth Form Panel */}
       <div className="flex flex-1 items-center justify-center p-6 sm:p-10">{children}</div>
-    </div>
+      </div>
+    </AuthGuard>
   );
 }

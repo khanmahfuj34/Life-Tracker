@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ThemeProvider } from 'next-themes';
 import { refreshPendingCount, syncNow } from '@/offline/sync-engine';
 import { authService } from '@/services/auth.service';
-import { useAuthStore } from '@/stores/auth.store';
+import { getStoredUserProfile, useAuthStore } from '@/stores/auth.store';
 import { useOfflineStore } from '@/stores/offline.store';
 
 function OfflineBootstrap() {
@@ -13,20 +13,35 @@ function OfflineBootstrap() {
   const setHydrated = useAuthStore((s) => s.setHydrated);
 
   React.useEffect(() => {
-    setOnline(typeof navigator !== 'undefined' ? navigator.onLine : true);
+    const onlineNow = typeof navigator !== 'undefined' ? navigator.onLine : true;
+    setOnline(onlineNow);
     void refreshPendingCount();
 
-    // Restore session silently via HttpOnly refresh cookie if present
-    void authService
-      .refresh()
-      .catch(() => null)
-      .finally(() => {
-        setHydrated(true);
-      });
+    // Restore cached user immediately for instant UX / offline resilience
+    const cachedUser = getStoredUserProfile();
+    if (cachedUser && !useAuthStore.getState().user) {
+      useAuthStore.getState().setUser(cachedUser);
+    }
+
+    // Restore session silently via HttpOnly refresh cookie or stored rotating refresh token
+    if (onlineNow) {
+      void authService
+        .refresh()
+        .catch(() => null)
+        .finally(() => {
+          setHydrated(true);
+        });
+    } else {
+      setHydrated(true);
+    }
 
     const handleOnline = () => {
       setOnline(true);
-      void syncNow();
+      if (!useAuthStore.getState().accessToken) {
+        void authService.refresh().then(() => syncNow());
+      } else {
+        void syncNow();
+      }
     };
     const handleOffline = () => {
       setOnline(false);

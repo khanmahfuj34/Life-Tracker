@@ -1,3 +1,4 @@
+import { AxiosError } from 'axios';
 import {
   ApiSuccessResponse,
   AuthSessionResponse,
@@ -9,7 +10,11 @@ import {
 } from '@/shared';
 import { apiClient } from '@/lib/api-client';
 import { clearUserOfflineData } from '@/offline/database';
-import { useAuthStore } from '@/stores/auth.store';
+import {
+  getStoredRefreshToken,
+  getStoredUserProfile,
+  useAuthStore,
+} from '@/stores/auth.store';
 
 export const authService = {
   async register(input: RegisterInput): Promise<AuthSessionResponse> {
@@ -17,7 +22,9 @@ export const authService = {
       '/auth/register',
       input,
     );
-    useAuthStore.getState().setSession(data.data.accessToken, data.data.user);
+    useAuthStore
+      .getState()
+      .setSession(data.data.accessToken, data.data.user, data.data.refreshToken);
     return data.data;
   },
 
@@ -26,27 +33,48 @@ export const authService = {
       '/auth/login',
       input,
     );
-    useAuthStore.getState().setSession(data.data.accessToken, data.data.user);
+    useAuthStore
+      .getState()
+      .setSession(data.data.accessToken, data.data.user, data.data.refreshToken);
     return data.data;
   },
 
   async refresh(): Promise<AuthSessionResponse | null> {
+    const storedRefreshToken = getStoredRefreshToken();
     try {
       const { data } = await apiClient.post<ApiSuccessResponse<AuthSessionResponse>>(
         '/auth/refresh',
-        {},
+        storedRefreshToken ? { refreshToken: storedRefreshToken } : {},
       );
-      useAuthStore.getState().setSession(data.data.accessToken, data.data.user);
+      useAuthStore
+        .getState()
+        .setSession(data.data.accessToken, data.data.user, data.data.refreshToken);
       return data.data;
-    } catch {
-      useAuthStore.getState().clearSession();
+    } catch (error) {
+      const axiosErr = error as AxiosError | undefined;
+      const status = axiosErr?.response?.status;
+      if (status === 401 || status === 403) {
+        useAuthStore.getState().clearSession();
+      } else {
+        // Offline or transient network error: preserve cached user profile until connectivity returns
+        const cachedUser = getStoredUserProfile();
+        if (cachedUser) {
+          useAuthStore.getState().setUser(cachedUser);
+        }
+      }
       return null;
     }
   },
 
   async logout(): Promise<void> {
+    const storedRefreshToken = getStoredRefreshToken();
     try {
-      await apiClient.post('/auth/logout', {});
+      await apiClient.post(
+        '/auth/logout',
+        storedRefreshToken ? { refreshToken: storedRefreshToken } : {},
+      );
+    } catch {
+      // Clear local session even if server logout request fails
     } finally {
       useAuthStore.getState().clearSession();
       await clearUserOfflineData();

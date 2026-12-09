@@ -1,6 +1,6 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { ApiSuccessResponse, AuthSessionResponse } from '@/shared';
-import { useAuthStore } from '@/stores/auth.store';
+import { getStoredRefreshToken, useAuthStore } from '@/stores/auth.store';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:5000/api/v1';
 
@@ -21,17 +21,22 @@ let refreshPromise: Promise<string | null> | null = null;
 
 async function performTokenRefresh(): Promise<string | null> {
   try {
+    const storedRefreshToken = getStoredRefreshToken();
     const response = await axios.post<ApiSuccessResponse<AuthSessionResponse>>(
       `${API_BASE_URL}/auth/refresh`,
-      {},
+      storedRefreshToken ? { refreshToken: storedRefreshToken } : {},
       { withCredentials: true },
     );
 
     const session = response.data.data;
-    useAuthStore.getState().setSession(session.accessToken, session.user);
+    useAuthStore.getState().setSession(session.accessToken, session.user, session.refreshToken);
     return session.accessToken;
-  } catch {
-    useAuthStore.getState().clearSession();
+  } catch (error) {
+    const axiosErr = error as AxiosError | undefined;
+    const status = axiosErr?.response?.status;
+    if (status === 401 || status === 403) {
+      useAuthStore.getState().clearSession();
+    }
     return null;
   }
 }

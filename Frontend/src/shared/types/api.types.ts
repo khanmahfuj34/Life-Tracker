@@ -54,6 +54,7 @@ export interface UserProfile {
 
 export interface AuthSessionResponse {
   accessToken: string;
+  refreshToken?: string;
   expiresInSeconds: number;
   user: UserProfile;
 }

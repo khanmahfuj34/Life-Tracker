@@ -180,22 +180,24 @@ export class AuthController {
   }
 
   private setRefreshCookie(res: Response, token: string, maxAgeMs: number): void {
-    const isProd = this.configService.get<string>('nodeEnv') === 'production';
+    const isSecure =
+      this.configService.get<string>('nodeEnv') === 'production' || Boolean(process.env.VERCEL);
     res.cookie(REFRESH_TOKEN_COOKIE_NAME, token, {
       httpOnly: true,
-      secure: isProd,
-      sameSite: isProd ? 'none' : 'lax',
+      secure: isSecure,
+      sameSite: isSecure ? 'none' : 'lax',
       maxAge: maxAgeMs,
       path: '/api/v1/auth',
     });
   }
 
   private clearRefreshCookie(res: Response): void {
-    const isProd = this.configService.get<string>('nodeEnv') === 'production';
+    const isSecure =
+      this.configService.get<string>('nodeEnv') === 'production' || Boolean(process.env.VERCEL);
     res.clearCookie(REFRESH_TOKEN_COOKIE_NAME, {
       httpOnly: true,
-      secure: isProd,
-      sameSite: isProd ? 'none' : 'lax',
+      secure: isSecure,
+      sameSite: isSecure ? 'none' : 'lax',
       path: '/api/v1/auth',
     });
   }

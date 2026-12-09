@@ -291,6 +291,7 @@ export class AuthService {
     return {
       session: {
         accessToken,
+        refreshToken,
         expiresInSeconds: accessExpiresInSeconds,
         user: this.usersService.toPublicUser(user),
       },
