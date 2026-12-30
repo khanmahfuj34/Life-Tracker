@@ -134,3 +134,12 @@ Both `Frontend/` and `Backend/` are standalone and ready to deploy directly to V
 - Add Environment Variable:
   - `NEXT_PUBLIC_API_URL=https://<your-backend-domain>.vercel.app/api/v1`
 - Deploy — then update `FRONTEND_URL` in your Backend project to match the deployed Frontend URL.
+
+---
+
+## Author
+
+**Md Mahfuj Khan** (*Md Mahfuj Al Hossain Khan*)
+- 🌐 Portfolio: [https://mdmahfujkhan.pages.dev](https://mdmahfujkhan.pages.dev)
+- 🐙 GitHub: [@khanmahfuj34](https://github.com/khanmahfuj34)
+- 💼 LinkedIn: [Md Mahfuj Al Hossain Khan](https://www.linkedin.com/in/md-mahfuj-al-hossain-khan-377835349)
